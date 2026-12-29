@@ -1,0 +1,191 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String              @id
+  name            String
+  email           String              @unique
+  emailVerified   Boolean             @default(false)
+  image           String?
+  role            UserRole             @default(STUDENT)
+  participantCode String?             @unique
+  consentAt       DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  accounts        Account[]
+  sessions        Session[]
+  progress        ModuleProgress[]
+  attempts        AssessmentAttempt[]
+  surveyResponses SurveyResponse[]
+  auditLogs       AuditLog[]
+}
+
+enum UserRole {
+  STUDENT
+  ADMIN
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+}
+
+model TrainingModule {
+  id          String           @id @default(cuid())
+  slug        String           @unique
+  title       String
+  description String
+  category    String
+  icon        String
+  order       Int              @default(0)
+  durationMin Int              @default(8)
+  isPublished Boolean          @default(true)
+  lessons     Json
+  scenarios   Scenario[]
+  questions   QuizQuestion[]
+  progress    ModuleProgress[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([isPublished, order])
+}
+
+model Scenario {
+  id          String         @id @default(cuid())
+  moduleId    String
+  module      TrainingModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title       String
+  context     String
+  prompt      String
+  choices     Json
+  explanation String
+  order       Int            @default(0)
+
+  @@index([moduleId, order])
+}
+
+model QuizQuestion {
+  id          String         @id @default(cuid())
+  moduleId    String
+  module      TrainingModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  prompt      String
+  choices     Json
+  answer      Int
+  explanation String
+  order       Int            @default(0)
+
+  @@index([moduleId, order])
+}
+
+model ModuleProgress {
+  id          String         @id @default(cuid())
+  userId      String
+  moduleId    String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  module      TrainingModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  status      ProgressStatus @default(NOT_STARTED)
+  score       Int?
+  completedAt DateTime?
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([userId, moduleId])
+  @@index([userId, status])
+}
+
+enum ProgressStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  COMPLETED
+}
+
+model AssessmentAttempt {
+  id          String         @id @default(cuid())
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type        AssessmentType
+  score       Int
+  total       Int
+  answers     Json
+  completedAt DateTime       @default(now())
+  createdAt   DateTime       @default(now())
+
+  @@index([userId, type, completedAt])
+}
+
+enum AssessmentType {
+  PRE
+  POST
+  RETENTION
+}
+
+model SurveyResponse {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  susScore    Int?
+  usefulness  Int?
+  easeOfUse   Int?
+  relevance   Int?
+  intention   Int?
+  comments    String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt, action])
+}

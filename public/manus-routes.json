@@ -1,0 +1,14 @@
+{
+  "routes": [
+    { "path": "/", "title": "cyberguardNRC" },
+    { "path": "/sign-in", "title": "Sign in" },
+    { "path": "/sign-up", "title": "Create account" },
+    { "path": "/dashboard", "title": "Student dashboard" },
+    { "path": "/learn", "title": "Learning modules" },
+    { "path": "/learn/:slug", "title": "Training module" },
+    { "path": "/assessment", "title": "Assessment" },
+    { "path": "/admin", "title": "Admin console" },
+    { "path": "/admin/analytics", "title": "Research analytics" },
+    { "path": "/admin/content", "title": "Content management" }
+  ]
+}

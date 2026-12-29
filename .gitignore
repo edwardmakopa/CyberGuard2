@@ -1,0 +1,19 @@
+node_modules
+.next
+.env
+.env.*
+!.env.example
+coverage
+*.log
+__pycache__/
+*.pyc
+*.tsbuildinfo
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+.next/
